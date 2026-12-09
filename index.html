@@ -111,30 +111,47 @@ function sumarAlCatalogo(marca,modelo,man){if(!marca)return;let extra={};try{ext
  localStorage.setItem('ap-catalogo',JSON.stringify(extra))}
 const DOSIF=['Placa mecánica','Neumático de vacío','Neumático de presión','Dedos (finger)','Chorrillo / rodillo','No sé'];
 const TIPOS_VISITA=['Relevamiento','Puesta a punto','Diagnóstico en el lote','Inspección de usada'];
-// Piezas que se revisan en cada surco
+// Piezas que se revisan en cada surco. lim = medida con nuevo/límite del manual (más chico = más gastado)
 const PIEZAS=[
- {k:'disco',n:'Disco abresurco / cuchilla',med:'Diámetro (cm)',ay:'Medir con cinta. Comparar con el nuevo y el límite del manual.'},
- {k:'doble',n:'Discos dobles',ay:'Pasar una hoja de papel adelante: tiene que quedar apretada. Si se abren, surco en "W".'},
- {k:'rule',n:'Rulemanes de discos y ruedas',ay:'Girar a mano: sin juego, sin trabarse, sin ruido.'},
- {k:'para',n:'Paralelogramo y bujes',ay:'Mover el cuerpo de costado: no tiene que tener juego.'},
- {k:'limit',n:'Ruedas limitadoras de profundidad',ay:'Desgaste de la goma, juego y regulación pareja con los otros cuerpos.'},
- {k:'tapa',n:'Ruedas tapadoras',ay:'Presión, ángulo, rulemanes y que cierren el surco.'},
- {k:'tubo',n:'Tubo de bajada / guía de semilla',ay:'Roto, tapado, gastado abajo, cepillo o seed firmer.'},
- {k:'dosif',n:'Dosificador y placa',med:'Vacío (mbar) o vueltas',ay:'Placa según el calibre de la semilla, enrasador, sellos. Contar semillas por vuelta.'}
+ {k:'turbo',n:'Cuchilla turbo / cortadora de rastrojo',med:'Diámetro (cm)',lim:'turbo',ay:'Diámetro, ondas gastadas, alineada con el doble disco, rulemán.'},
+ {k:'barre',n:'Barre-rastrojo',ay:'Dientes, que limpie la línea sin mover tierra, altura regulada.'},
+ {k:'disco',n:'Disco abresurco',med:'Diámetro (cm)',lim:'disco',ay:'Medir con cinta. La cuchilla no debe enterrarse más de 2/3 de su radio.'},
+ {k:'doble',n:'Discos dobles',med:'Diámetro (cm)',lim:'doble',ay:'Hoja de papel adelante: tiene que quedar apretada. Si se abren, surco en "W".'},
+ {k:'rule',n:'Rulemanes de discos y ruedas',med:'Juego (mm)',ay:'Girar a mano: sin juego, sin trabarse, sin ruido. Cambiar por el mismo código.'},
+ {k:'para',n:'Paralelogramo y bujes',ay:'Mover el cuerpo de costado y arriba-abajo: no tiene que tener juego.'},
+ {k:'carga',n:'Resorte o pistón de carga',ay:'Misma posición en todos los cuerpos, resorte sano, que el cuerpo copie el terreno.'},
+ {k:'limit',n:'Ruedas limitadoras de profundidad',med:'Diámetro (cm)',lim:'limit',ay:'Goma, rulemán, juego y regulación igual en todos los cuerpos.'},
+ {k:'tubo',n:'Tubo de bajada / guía de semilla',ay:'Roto, tapado, gastado abajo, cepillo.'},
+ {k:'firmer',n:'Apretador de semilla (seed firmer / colita)',ay:'Que presione la semilla al fondo, sin desgaste ni barro.'},
+ {k:'dosif',n:'Dosificador y placa',med:'Vacío (mbar) o vueltas',ay:'Placa según el calibre de la semilla, enrasador, sellos, eliminador de dobles.'},
+ {k:'sensor',n:'Sensor de semilla',ay:'Limpio, cable sano, que el monitor lo lea.'},
+ {k:'fertS',n:'Abresurco y bajada de fertilizante',ay:'Disco o bota, que no esté tapada, distancia a la semilla.'},
+ {k:'tapa',n:'Ruedas tapadoras y compactadoras',med:'Presión (posición)',ay:'Presión, ángulo, rulemanes, que cierren el surco sin dejar aire.'},
+ {k:'engr',n:'Engrase y bulones del cuerpo',ay:'Alemites sanos y engrasados, bulones ajustados.'}
 ];
 // Revisión general de la máquina
 const GENERALES=[
- {k:'nivel',n:'Nivel del chasis (adelante-atrás)',ay:'Con nivel, enganchada y bajada. Si está desnivelada, los cuerpos siembran a distinta profundidad.'},
- {k:'estr',n:'Chasis, soldaduras y enganche',ay:'Fisuras, soldaduras viejas, perno y lanza.'},
- {k:'trans',n:'Transmisión, cadenas y engranajes',ay:'Tensión, óxido, eslabones, rueda motriz y su presión.'},
- {k:'mang',n:'Mangueras de vacío y abrazaderas',ay:'Rajaduras en las abrazaderas. Nunca compensar subiendo la turbina.'},
- {k:'turb',n:'Turbina / sistema neumático',med:'rpm',ay:'Vueltas según el manual (ej. Gherardi 5.000 a 5.100), correa, vacío en cada cuerpo.'},
- {k:'fert',n:'Fertilizadora',ay:'Corrosión, bota tapada, dosis pareja entre líneas (±10 %).'},
- {k:'neum',n:'Neumáticos y rodados de transporte',ay:'Presión, desgaste, mazas.'},
- {k:'hidr',n:'Hidráulica',ay:'Pérdidas, acoples limpios y con tapa, cilindros.'},
- {k:'moni',n:'Monitor de siembra y sensores',ay:'Comparar lo que marca con lo que se cuenta en el surco.'},
- {k:'barre',n:'Barre-rastrojos',ay:'Alineados con el doble disco, sin desgaste excesivo.'}
+ {k:'nivel',n:'Nivel del chasis (adelante-atrás y de costado)',ay:'Con nivel, enganchada y bajada. Si está desnivelada, los cuerpos siembran a distinta profundidad.'},
+ {k:'estr',n:'Chasis y soldaduras',ay:'Fisuras, soldaduras viejas, deformaciones, óxido.'},
+ {k:'lanza',n:'Lanza, enganche y perno',ay:'Juego en el perno, cadena de seguridad, gato de apoyo.'},
+ {k:'trans',n:'Transmisión: rueda motriz, cadenas, engranajes y cajas',ay:'Tensión, eslabones, dientes gastados, embragues y caja de cambios de densidad.'},
+ {k:'tolva',n:'Tolvas de semilla y fertilizante',ay:'Fondos, tapas, corrosión, restos de la campaña pasada.'},
+ {k:'fert',n:'Dosificadores de fertilizante',ay:'Corrosión, rotores, dosis pareja entre líneas (±10 %).'},
+ {k:'mang',n:'Mangueras de vacío/aire y abrazaderas',ay:'Rajaduras en las abrazaderas. Nunca compensar subiendo la turbina.'},
+ {k:'turb',n:'Turbina',med:'rpm',ay:'Vueltas según el manual (ej. Gherardi 5.000 a 5.100), correa o motor hidráulico, vacío en cada cuerpo.'},
+ {k:'hidr',n:'Hidráulica: cilindros, mangueras y acoples',ay:'Pérdidas, mangueras resecas, acoples limpios y con tapa.'},
+ {k:'levante',n:'Levante, plegado y traba de transporte',ay:'Que suba parejo, trabas, bisagras del plegado.'},
+ {k:'marc',n:'Marcadores de línea',ay:'Largo correcto, disco, hidráulico.'},
+ {k:'neum',n:'Neumáticos y mazas de transporte',med:'Presión (psi)',ay:'Presión según el manual, cortes, juego en las mazas.'},
+ {k:'moni',n:'Monitor de siembra y cableado',ay:'Comparar lo que marca con lo que se cuenta en el surco; cables y fichas.'},
+ {k:'seg',n:'Seguridad: protecciones, luces y señalización',ay:'Protección del cardán, luces, balizas, cintas reflectivas.'}
 ];
+// Límites del manual que se cargan por máquina
+const LIMITES=[
+ {k:'disco',n:'Disco abresurco',u:'cm'},{k:'doble',n:'Discos dobles',u:'cm'},{k:'turbo',n:'Cuchilla turbo',u:'cm'},{k:'limit',n:'Rueda limitadora',u:'cm'}
+];
+const CULTIVOS=['Soja','Maíz','Trigo','Sorgo','Poroto','Girasol','Algodón','Chía','Garbanzo','Maní'];
+const UBIC=['En el campo del dueño','En el taller','Trabajando en otro campo (servicio)','Guardada en galpón','En venta'];
 const SEM={v:'Bien',a:'Ojo',r:'Cambiar'};
 
 /* ============ Base local (IndexedDB) ============ */
@@ -156,7 +173,7 @@ const limpiarTel=t=>{let d=String(t||'').replace(/\D/g,'');d=d.replace(/^54/,'')
 /* ============ Fotos: achicar a 1280 px JPEG 70 % ============ */
 function achicar(file){return new Promise((ok,mal)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=1280,e=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*e);c.height=Math.round(im.height*e);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};im.onerror=()=>mal(new Error('No se pudo leer la foto'));im.src=fr.result};fr.onerror=()=>mal(fr.error);fr.readAsDataURL(file)})}
 // Dos botones: cámara y galería (en Android un solo input con capture solo abre la cámara)
-function botonesFoto(id){return `<div class="fila"><label class="btn chico" style="margin:0">📷 Tomar foto<input type="file" accept="image/*" capture="environment" data-foto="${id}" hidden></label><label class="btn chico" style="margin:0">🖼️ Galería<input type="file" accept="image/*" data-foto="${id}" hidden></label></div>`}
+function botonesFoto(id){return `<div class="fila"><label class="btn chico" style="margin:0">📷 Tomar foto<input type="file" accept="image/*" capture="environment" data-foto="${id}" hidden></label><label class="btn chico" style="margin:0">🖼️ Galería<input type="file" accept="image/*" multiple data-foto="${id}" hidden></label></div>`}
 
 /* ============ Estado y navegación ============ */
 let V={vista:'inicio',maqId:null,visId:null,surco:0,tab:'gen'};
@@ -207,7 +224,7 @@ async function vInicio(app,barra){
  app.innerHTML=`
  <div class="carta"><h2>Máquinas</h2>
  ${ms.length>3?'<input type="search" id="buscar" placeholder="🔎 Buscar por dueño, marca, modelo o localidad">':''}
- <div class="lista" id="lista">${ms.length?ms.map(m=>{const n=vs.filter(v=>v.maquinaId===m.id).length;return `<div class="item" data-maq="${m.id}" data-busca="${esc((m.cliente.nombre+' '+m.marca+' '+m.modelo+' '+m.cliente.localidad).toLowerCase())}"><div class="t"><b>${esc(m.marca)} ${esc(m.modelo)} · ${esc(m.surcos||'?')} surcos</b><span class="mut">${esc(m.cliente.nombre)} · ${esc(m.cliente.localidad||'')}</span></div><span class="chip">${n} visita${n===1?'':'s'}</span></div>`}).join(''):'<p class="mut">Todavía no hay máquinas. Tocá <b>+ Nueva máquina</b>.</p>'}</div></div>
+ <div class="lista" id="lista">${ms.length?ms.map(m=>{const n=vs.filter(v=>v.maquinaId===m.id).length;return `<div class="item" data-maq="${m.id}" data-busca="${esc((m.cliente.nombre+' '+m.marca+' '+m.modelo+' '+m.cliente.localidad+' '+((m.ubic||{}).lugar||'')).toLowerCase())}"><div class="t"><b>${esc(m.marca)} ${esc(m.modelo)} · ${esc(m.surcos||'?')} surcos</b><span class="mut">${esc(m.cliente.nombre)} · ${esc(m.cliente.localidad||'')}</span></div><span class="chip">${n} visita${n===1?'':'s'}</span></div>`}).join(''):'<p class="mut">Todavía no hay máquinas. Tocá <b>+ Nueva máquina</b>.</p>'}</div></div>
  <div class="carta no-imprimir"><h3>Catálogo de sembradoras</h3><p class="mut">Marcas y modelos con su manual. Lo que agregás al cargar una máquina queda acá.</p><button id="verCat" class="ancho">📚 Ver catálogo</button></div>
  <div class="carta no-imprimir"><h3>Copia de seguridad</h3><p class="mut">Todo queda en este teléfono. Bajá una copia cada tanto o pasala a otro teléfono.</p>
  <div class="fila"><button id="exp">⬇️ Bajar copia</button><label class="btn" style="margin:0">⬆️ Cargar copia<input type="file" accept="application/json,.json" id="imp" hidden></label></div></div>`;
@@ -226,8 +243,15 @@ function formMaquina(m){
  <label>Nombre o empresa *</label><input name="nombre" required value="${esc(m.cliente.nombre)}">
  <div class="grid2"><div><label>Teléfono (WhatsApp)</label><input name="tel" type="tel" inputmode="tel" value="${esc(m.cliente.tel)}" placeholder="381 555 1234"></div>
  <div><label>Localidad</label><input name="localidad" value="${esc(m.cliente.localidad)}"></div></div>
- <div class="grid2"><div><label>Es</label><select name="tipoCli">${opt(['Productor','Contratista','Empresa / ingenio','Otro'],m.cliente.tipo)}</select></div>
- <div><label>Hectáreas que siembra por campaña</label><input name="haAnio" inputmode="decimal" value="${esc(m.haAnio)}"></div></div>
+ <label>Es</label><select name="tipoCli">${opt(['Productor','Contratista','Empresa / ingenio','Otro'],m.cliente.tipo)}</select>
+ <h3>Qué siembra con esta máquina</h3>
+ <div class="fila" style="gap:6px">${CULTIVOS.map(c=>`<label class="btn chico" style="margin:0;flex:0 0 auto"><input type="checkbox" name="cult" value="${c}" ${(m.cultivos||[]).includes(c)?'checked':''} style="width:auto;min-height:0;margin:0 4px 0 0">${c}</label>`).join('')}</div>
+ <label>Otro cultivo</label><input name="cultOtro" value="${esc(m.cultOtro)}">
+ <label>Hectáreas que siembra por campaña con esta máquina</label><input name="haAnio" inputmode="decimal" value="${esc(m.haAnio)}">
+ <h3>Dónde está la máquina</h3>
+ <label>Situación</label><select name="ubicEstado">${opt(UBIC,(m.ubic||{}).estado)}</select>
+ <label>Lugar (campo, localidad, taller)</label><div class="fila"><input name="ubicLugar" value="${esc((m.ubic||{}).lugar)}" placeholder="Ej.: campo La Esperanza, Burruyacú"><button type="button" class="chico" id="gpsM" style="flex:0 0 auto">📍 Estoy acá</button></div>
+ <input name="ubicGps" type="text" hidden value="${esc((m.ubic||{}).gps)}"><div class="mut" id="gpsTxt">${(m.ubic||{}).gps?'Ubicación anotada: '+esc(m.ubic.gps):''}</div>
  <h3>Máquina</h3>
  <div class="grid2"><div><label>Marca *</label><select name="marca" required><option value="">Elegí…</option>${opt(Object.keys(CAT).sort(),m.marca)}<option value="${NUEVO}">+ Agregar otra marca…</option></select>
  <input name="marcaNueva" placeholder="Nombre de la marca" style="display:none;margin-top:6px"></div>
@@ -238,13 +262,17 @@ function formMaquina(m){
  <div class="grid2"><div><label>Surcos *</label><input name="surcos" required inputmode="numeric" value="${esc(m.surcos)}"></div>
  <div><label>Distancia entre surcos (cm)</label><input name="dist" inputmode="decimal" value="${esc(m.dist)}"></div></div>
  <label>Dosificador</label><select name="dosif">${opt(DOSIF,m.dosif)}</select>
- <label>Foto de la chapa</label>${botonesFoto('chapa')}<div class="fotos" id="f-chapa">${m.fotoChapa?`<img src="${m.fotoChapa}" alt="Chapa">`:''}</div>
+ <label>Fotos de la máquina (chapa, frente, costados)</label>${botonesFoto('maq')}<div class="fotos" id="f-maq"></div><div class="mut">Tocá una foto para quitarla.</div>
  <h3>Manual y límites</h3>
  <label>Manual</label><select name="manual">${opt(['Lo tenemos (link o foto)','Pedido a la fábrica','Pedido al dueño','No conseguido'],m.manual)}</select>
  <label>Link del manual (si hay)</label><input name="manualLink" value="${esc(m.manualLink)}" placeholder="https://…">
- <div class="grid2"><div><label>Disco abresurco nuevo (cm)</label><input name="discoNuevo" inputmode="decimal" value="${esc(m.limites.discoNuevo)}"></div>
- <div><label>Cambiar disco a (cm)</label><input name="discoLimite" inputmode="decimal" value="${esc(m.limites.discoLimite)}"></div></div>
- <p class="mut">Si el manual no dice el límite: la cuchilla no tiene que enterrarse más de dos tercios de su radio. Ejemplo de fábrica: nuevo 45,1 cm, cambiar a 39,4 cm.</p>
+ <p class="mut">Medidas que da el manual. Con ellas la app marca sola Bien, Ojo o Cambiar. Si no las sabés, dejalas vacías.</p>
+ ${LIMITES.map(l=>`<div class="grid2"><div><label>${l.n} nuevo (${l.u})</label><input name="${l.k}Nuevo" inputmode="decimal" value="${esc(m.limites[l.k+'Nuevo'])}"></div><div><label>Cambiar a (${l.u})</label><input name="${l.k}Limite" inputmode="decimal" value="${esc(m.limites[l.k+'Limite'])}"></div></div>`).join('')}
+ <div class="grid2"><div><label>Vacío o presión (mbar)</label><input name="vacio" inputmode="decimal" value="${esc(m.limites.vacio)}" placeholder="45 a 55"></div>
+ <div><label>Turbina (rpm)</label><input name="rpm" inputmode="decimal" value="${esc(m.limites.rpm)}" placeholder="5000 a 5100"></div></div>
+ <div class="grid2"><div><label>Velocidad de siembra máx. (km/h)</label><input name="velMax" inputmode="decimal" value="${esc(m.limites.velMax)}"></div>
+ <div><label>Presión de neumáticos (psi)</label><input name="psi" inputmode="decimal" value="${esc(m.limites.psi)}"></div></div>
+ <p class="mut">Si el manual no dice el límite del disco: la cuchilla no tiene que enterrarse más de dos tercios de su radio. Ejemplo de fábrica: nuevo 45,1 cm, cambiar a 39,4 cm.</p>
  <label>Notas</label><textarea name="notas">${esc(m.notas)}</textarea>`,
  async fd=>{
   const o=Object.assign({},m,{id:m.id||nuevoId(),
@@ -252,8 +280,10 @@ function formMaquina(m){
    marca:fd.get('marca')===NUEVO?fd.get('marcaNueva').trim():fd.get('marca'),modelo:(fd.get('modeloSel')===NUEVO||!fd.get('modeloSel')?fd.get('modelo'):fd.get('modeloSel')).trim(),anio:fd.get('anio').trim(),serie:fd.get('serie').trim(),
    surcos:parseInt(fd.get('surcos'))||0,dist:fd.get('dist').trim(),dosif:fd.get('dosif'),haAnio:fd.get('haAnio').trim(),
    manual:fd.get('manual'),manualLink:fd.get('manualLink').trim(),
-   limites:{discoNuevo:fd.get('discoNuevo').trim(),discoLimite:fd.get('discoLimite').trim()},notas:fd.get('notas').trim(),
-   fotoChapa:FOTO_TEMP.chapa||m.fotoChapa||null});
+   limites:Object.assign({},...LIMITES.map(l=>({[l.k+'Nuevo']:fd.get(l.k+'Nuevo').trim(),[l.k+'Limite']:fd.get(l.k+'Limite').trim()})),{vacio:fd.get('vacio').trim(),rpm:fd.get('rpm').trim(),velMax:fd.get('velMax').trim(),psi:fd.get('psi').trim()}),
+   notas:fd.get('notas').trim(),cultivos:fd.getAll('cult'),cultOtro:fd.get('cultOtro').trim(),
+   ubic:{estado:fd.get('ubicEstado'),lugar:fd.get('ubicLugar').trim(),gps:fd.get('ubicGps')},
+   fotos:FOTO_TEMP.maq,fotoChapa:null});
   if(!o.marca)throw new Error('Elegí o escribí la marca.');if(!o.modelo)throw new Error('Elegí o escribí el modelo.');
   if(o.surcos<1||o.surcos>80)throw new Error('Poné la cantidad de surcos (entre 1 y 80).');
   sumarAlCatalogo(o.marca,o.modelo,o.manualLink);
@@ -267,9 +297,13 @@ function formMaquina(m){
    const x=(CAT[f.marca.value]||[]).find(y=>y.n===f.modeloSel.value);const info=f.querySelector('#infoModelo');
    info.innerHTML=x&&x.man?`📄 Manual conseguido: <a href="${esc(x.man)}" target="_blank" rel="noopener">abrir</a>`:(x?'Sin manual en el catálogo: pedilo a la fábrica o al dueño.':'');
    if(x&&x.man&&!f.manualLink.value){f.manualLink.value=x.man;f.manual.value='Lo tenemos (link o foto)'}};
-  f.marca.onchange=llenarModelos;f.modeloSel.onchange=mostrarModelo;llenarModelos();f.querySelectorAll('[data-foto]').forEach(i=>i.onchange=async()=>{if(!i.files[0])return;FOTO_TEMP.chapa=await achicar(i.files[0]);f.querySelector('#f-chapa').innerHTML=`<img src="${FOTO_TEMP.chapa}" alt="Chapa">`;i.value=''})}});
+  f.marca.onchange=llenarModelos;f.modeloSel.onchange=mostrarModelo;llenarModelos();FOTO_TEMP.maq=fotosMaq(m).slice();
+  const pintar=()=>{f.querySelector('#f-maq').innerHTML=FOTO_TEMP.maq.map((x,i)=>`<img src="${x}" alt="Foto ${i+1}" data-q="${i}" title="Tocar para quitar">`).join('');f.querySelectorAll('#f-maq [data-q]').forEach(im=>im.onclick=()=>{FOTO_TEMP.maq.splice(+im.dataset.q,1);pintar()})};pintar();
+  f.querySelectorAll('[data-foto]').forEach(i=>i.onchange=async()=>{for(const fl of i.files)FOTO_TEMP.maq.push(await achicar(fl));i.value='';pintar()});
+  f.querySelector('#gpsM').onclick=()=>{if(!navigator.geolocation)return alerta('Este teléfono no da la ubicación.');navigator.geolocation.getCurrentPosition(p=>{f.ubicGps.value=p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);f.querySelector('#gpsTxt').textContent='Ubicación anotada: '+f.ubicGps.value},()=>alerta('No se pudo tomar la ubicación. Revisá el permiso.'),{enableHighAccuracy:true,timeout:15000})}}});
 }
 let FOTO_TEMP={};
+function fotosMaq(m){return m.fotos||(m.fotoChapa?[m.fotoChapa]:[])}
 
 async function vMaquina(app,barra,m){
  titulo(esc(m.marca+' '+m.modelo));
@@ -277,12 +311,14 @@ async function vMaquina(app,barra,m){
  const desg=desgaste(m,vs);
  app.innerHTML=`
  <div class="carta"><div class="fila" style="align-items:flex-start"><div><h2 style="margin:0">${esc(m.cliente.nombre)}</h2>
- <div class="mut">${esc(m.cliente.tipo||'')} · ${esc(m.cliente.localidad||'')}${m.cliente.tel?' · '+esc(m.cliente.tel):''}</div></div>
+ <div class="mut">${esc([m.cliente.tipo,m.cliente.localidad,m.cliente.tel].filter(Boolean).join(' · '))}</div></div>
  <button class="chico" id="editar" style="flex:0 0 auto">✎ Editar</button></div>
  <div style="margin-top:8px"><span class="chip">${esc(m.surcos)} surcos${m.dist?' a '+esc(m.dist)+' cm':''}</span><span class="chip">${esc(m.dosif||'')}</span>${m.anio?`<span class="chip">Año ${esc(m.anio)}</span>`:''}${m.serie?`<span class="chip">Serie ${esc(m.serie)}</span>`:''}<span class="chip">Manual: ${esc(m.manual||'?')}</span></div>
  ${m.manualLink?`<p><a href="${esc(m.manualLink)}" target="_blank" rel="noopener">📄 Abrir manual</a></p>`:''}
  ${!m.manualLink&&m.manual!=='Lo tenemos (link o foto)'?'<div class="aviso">Falta el manual. Sin manual no hay límites seguros: pedilo a la fábrica o al dueño.</div>':''}
- ${m.fotoChapa?`<div class="fotos"><img src="${m.fotoChapa}" alt="Chapa"></div>`:''}
+ ${(m.cultivos||[]).length||m.cultOtro?`<div style="margin-top:6px">🌱 ${esc([...(m.cultivos||[]),m.cultOtro].filter(Boolean).join(', '))}${m.haAnio?' · '+esc(m.haAnio)+' ha por campaña':''}</div>`:''}
+ ${m.ubic&&(m.ubic.lugar||m.ubic.gps)?`<div style="margin-top:6px">📍 ${esc(m.ubic.estado)}${m.ubic.lugar?': '+esc(m.ubic.lugar):''} ${m.ubic.gps?`<a href="https://www.google.com/maps?q=${esc(m.ubic.gps)}" target="_blank" rel="noopener">🗺️ Ver en Maps</a>`:''}</div>`:(m.ubic?`<div style="margin-top:6px">📍 ${esc(m.ubic.estado)}</div>`:'')}
+ ${fotosMaq(m).length?`<div class="fotos">${fotosMaq(m).map(x=>`<img src="${x}" alt="Foto de la máquina">`).join('')}</div>`:''}
  ${m.cliente.tel?`<p><a class="btn" href="https://wa.me/549${esc(m.cliente.tel)}" target="_blank" rel="noopener">💬 WhatsApp al dueño</a></p>`:''}
  </div>
  ${desg?`<div class="carta"><h3 style="margin-top:0">Desgaste del disco abresurco</h3><p>${desg}</p></div>`:''}
@@ -303,11 +339,21 @@ function formVisita(m){
  <div class="grid2"><div><label>Técnico</label><input name="tecnico" value="${esc(localStorage.getItem('ap-tecnico')||'')}"></div>
  <div><label>Hectáreas hechas desde la última revisión (o totales)</label><input name="ha" inputmode="decimal"></div></div>
  <label>Lugar</label><div class="fila"><input name="lugar" placeholder="Campo, taller…"><button type="button" class="chico" id="gps" style="flex:0 0 auto">📍 Estoy acá</button></div>
- <input name="gps" type="text" hidden>`,
+ <input name="gps" type="text" hidden>
+ <h3>Lo que cuenta el dueño o el operario</h3>
+ <label>¿Qué problemas notó? (fallas, ruidos, plantas desparejas, roturas)</label><textarea name="problemas"></textarea>
+ <div class="grid2"><div><label>Último service o arreglo (cuándo y qué)</label><input name="ultimo"></div>
+ <div><label>Velocidad a la que siembra (km/h)</label><input name="vel" inputmode="decimal"></div></div>
+ <div class="grid2"><div><label>Cultivo y semilla de esta siembra</label><input name="semilla" placeholder="Soja DM 46i20, calibre…"></div>
+ <div><label>Densidad buscada (semillas por metro)</label><input name="obj" inputmode="decimal"></div></div>
+ <div class="grid2"><div><label>Profundidad buscada (cm)</label><input name="prof" inputmode="decimal"></div>
+ <div><label>Tipo de suelo y rastrojo</label><input name="suelo" placeholder="Franco, rastrojo de maíz…"></div></div>`,
  async fd=>{
   localStorage.setItem('ap-tecnico',fd.get('tecnico').trim());
   const v={id:nuevoId(),maquinaId:m.id,tipo:fd.get('tipo'),fecha:fd.get('fecha'),tecnico:fd.get('tecnico').trim(),ha:fd.get('ha').trim(),lugar:fd.get('lugar').trim(),gps:fd.get('gps'),
-   gen:{},surcos:Array.from({length:m.surcos},()=>({})),recs:[],firma:null,comentario:'',cerrada:false};
+   gen:{},surcos:Array.from({length:m.surcos},()=>({})),recs:[],firma:null,comentario:'',cerrada:false,
+   antes:{problemas:fd.get('problemas').trim(),ultimo:fd.get('ultimo').trim(),vel:fd.get('vel').trim(),semilla:fd.get('semilla').trim(),suelo:fd.get('suelo').trim()},
+   prueba:{obj:fd.get('obj').trim(),prof:fd.get('prof').trim(),metros:'',surcos:Array.from({length:m.surcos},()=>({}))}};
   await DB.poner('visitas',v);VIS=v;ir({vista:'visita',visId:v.id,surco:0,tab:'gen'});
  },{textoGuardar:'Empezar',alAbrir:f=>{f.querySelector('#gps').onclick=()=>{if(!navigator.geolocation)return alerta('Este teléfono no da la ubicación.');navigator.geolocation.getCurrentPosition(p=>{f.gps.value=p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);aviso('Ubicación anotada')},()=>alerta('No se pudo tomar la ubicación. Revisá el permiso.'),{enableHighAccuracy:true,timeout:15000})}}});
 }
@@ -316,9 +362,9 @@ function contar(v){const c={v:0,a:0,r:0,sin:0};
  for(const g of GENERALES){const x=v.gen[g.k];x&&x.s?c[x.s]++:c.sin++}
  for(const s of v.surcos)for(const p of PIEZAS){const x=s[p.k];x&&x.s?c[x.s]++:c.sin++}
  return c}
-function semAuto(m,pk,med){ // semáforo automático del disco por medida
- if(pk!=='disco')return null;const d=num(med),lim=num(m.limites.discoLimite),nue=num(m.limites.discoNuevo);
- if(d==null||lim==null)return null;if(d<=lim)return 'r';const margen=nue?Math.max(1,(nue-lim)*.25):1;return d<=lim+margen?'a':'v'}
+function semAuto(m,pk,med){ // semáforo automático por medida contra el límite del manual
+ const def=PIEZAS.find(x=>x.k===pk);if(!def||!def.lim)return null;const d=num(med),L=m.limites||{},lim=num(L[def.lim+'Limite']),nue=num(L[def.lim+'Nuevo']);
+ if(d==null||lim==null)return null;if(d<=lim)return 'r';const margen=nue?Math.max(.5,(nue-lim)*.25):1;return d<=lim+margen?'a':'v'}
 
 function bloquePieza(def,x,id,m){
  x=x||{};const fotos=(x.fotos||[]).map((f,i)=>`<img src="${f}" alt="Foto" data-verfoto="${id}|${i}">`).join('');
@@ -327,16 +373,24 @@ function bloquePieza(def,x,id,m){
  <div class="nom"><span>${esc(def.n)}</span>${x.s?`<span class="punto ${x.s}"></span>`:''}</div>
  <div class="ayuda">${esc(def.ay)}</div>
  <div class="sem"><button type="button" class="v ${x.s==='v'?'on':''}" data-s="v">Bien</button><button type="button" class="a ${x.s==='a'?'on':''}" data-s="a">Ojo</button><button type="button" class="r ${x.s==='r'?'on':''}" data-s="r">Cambiar</button></div>
- ${def.med?`<div class="fila" style="margin-top:6px"><input class="mini" data-med inputmode="decimal" placeholder="${esc(def.med)}" value="${esc(x.med)}"><span class="mut">${esc(def.med)}${def.k==='disco'&&m.limites.discoLimite?' · cambiar a '+esc(m.limites.discoLimite):''}</span></div>`:''}
- ${x.s&&x.s!=='v'?`<input data-nota placeholder="¿Qué se ve? (ej.: juego lateral, ruido, rajadura)" value="${esc(x.nota)}" style="margin-top:6px">`+botonesFoto(id)+`<div class="fotos">${fotos}</div>${falta?'<div class="aviso">Falta la foto: todo lo que no está en Bien lleva foto.</div>':''}`:''}
+ ${def.med?`<div class="fila" style="margin-top:6px"><input class="mini" data-med inputmode="decimal" placeholder="${esc(def.med)}" value="${esc(x.med)}"><span class="mut">${esc(def.med)}${def.lim&&(m.limites||{})[def.lim+'Limite']?' · cambiar a '+esc(m.limites[def.lim+'Limite']):''}</span></div>`:''}
+ ${x.s?`<input data-nota placeholder="${x.s==='v'?'Nota (opcional)':'¿Qué se ve? (ej.: juego lateral, ruido, rajadura)'}" value="${esc(x.nota)}" style="margin-top:6px">`+botonesFoto(id)+`<div class="fotos">${fotos}</div>${falta?'<div class="aviso">Falta la foto: todo lo que no está en Bien lleva foto.</div>':''}`:''}
  </div>`}
 
 function vVisita(app,barra,m,v){
  titulo(esc(v.tipo)+' · '+fecha(v.fecha));
  const c=contar(v);
- const tabs=[['gen','General'],['surcos','Surcos'],['cierre','Cierre']];
+ const tabs=[['gen','General'],['surcos','Surcos'],['prueba','Prueba'],['cierre','Cierre']];if(!v.prueba)v.prueba={obj:'',prof:'',metros:'',surcos:[]};while(v.prueba.surcos.length<v.surcos.length)v.prueba.surcos.push({});
  let cuerpo='';
  if(V.tab==='gen'){cuerpo=`<div class="carta"><h2>Revisión general</h2>${GENERALES.map(g=>bloquePieza(g,v.gen[g.k],'g:'+g.k,m)).join('')}</div>`}
+ else if(V.tab==='prueba'){const P=v.prueba,R=pruebaRes(m,v);
+  cuerpo=`<div class="carta"><h2>Prueba de siembra en el lote</h2>
+  <p class="mut">Levantá las tapadoras, sembrá unos metros y destapá el surco. Contá semillas, dobles (menos de la mitad de la distancia buscada) y fallas (más de 1,5 veces). Medí la profundidad.</p>
+  <div class="grid2"><div><label>Densidad buscada (semillas/m)</label><input data-p="obj" inputmode="decimal" value="${esc(P.obj)}"></div><div><label>Metros contados</label><input data-p="metros" inputmode="decimal" value="${esc(P.metros)}" placeholder="Soja 2 m, maíz 7,5 m"></div></div>
+  <div class="grid2"><div><label>Profundidad buscada (cm)</label><input data-p="prof" inputmode="decimal" value="${esc(P.prof)}"></div><div><label>Velocidad en la prueba (km/h)</label><input data-p="vel" inputmode="decimal" value="${esc(P.vel)}"></div></div></div>
+  <div class="carta"><div style="overflow-x:auto"><table class="inf" style="width:100%;font-size:14px;border-collapse:collapse"><tr><th>Surco</th><th>Semillas</th><th>Dobles</th><th>Fallas</th><th>Prof. (cm)</th><th></th></tr>
+  ${P.surcos.map((x,i)=>`<tr><td>${i+1}</td>${['n','d','f','pr'].map(k=>`<td><input data-ps="${i}:${k}" inputmode="decimal" value="${esc(x[k])}" style="min-width:44px;width:100%;padding:6px 4px"></td>`).join('')}<td><span class="punto ${R.filas[i].s}"></span></td></tr>`).join('')}</table></div>
+  ${R.texto?`<p>${R.texto}</p>`:''}</div>`}
  else if(V.tab==='surcos'){
   const s=V.surco;
   cuerpo=`<div class="carta"><div class="surcos">${v.surcos.map((x,i)=>{const est=PIEZAS.map(p=>x[p.k]&&x[p.k].s).filter(Boolean);const peor=est.includes('r')?'r':est.includes('a')?'a':est.length===PIEZAS.length?'v':'';return `<button type="button" data-surco="${i}" class="${i===s?'on':''}">${i+1} ${peor?`<span class="punto ${peor}"></span>`:''}</button>`}).join('')}</div>
@@ -360,6 +414,8 @@ function vVisita(app,barra,m,v){
  app.querySelectorAll('[data-surco]').forEach(b=>b.onclick=()=>ir({surco:+b.dataset.surco}));
  app.querySelectorAll('.pieza[data-pieza]').forEach(el=>enlazarPieza(el,m,v));
  const q=s=>app.querySelector(s);
+ app.querySelectorAll('[data-p]').forEach(i=>i.onchange=async()=>{v.prueba[i.dataset.p]=i.value.trim();await guardarVis(v);render()});
+ app.querySelectorAll('[data-ps]').forEach(i=>i.onchange=async()=>{const[a,k]=i.dataset.ps.split(':');v.prueba.surcos[+a][k]=i.value.trim();await guardarVis(v);render()});
  if(q('#sig'))q('#sig').onclick=()=>ir({surco:V.surco+1});
  if(q('#ant'))q('#ant').onclick=()=>ir({surco:V.surco-1});
  if(q('#aCierre'))q('#aCierre').onclick=()=>ir({tab:'cierre'});
@@ -385,9 +441,9 @@ function enlazarPieza(el,m,v){
  const id=el.dataset.pieza,{obj,k}=refPieza(v,id);
  const x=()=>obj[k]||(obj[k]={});
  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{x().s=b.dataset.s;await guardarVis(v);render()});
- const med=el.querySelector('[data-med]');if(med)med.onchange=async()=>{x().med=med.value.trim();const a=semAuto(m,k,med.value);if(a){x().s=a;aviso(a==='r'?'Disco por debajo del límite: Cambiar':a==='a'?'Disco cerca del límite: Ojo':'Disco bien')}await guardarVis(v);render()};
+ const med=el.querySelector('[data-med]');if(med)med.onchange=async()=>{x().med=med.value.trim();const a=semAuto(m,k,med.value);if(a){x().s=a;aviso(a==='r'?'Por debajo del límite: Cambiar':a==='a'?'Cerca del límite: Ojo':'Medida bien')}await guardarVis(v);render()};
  const nota=el.querySelector('[data-nota]');if(nota)nota.onchange=async()=>{x().nota=nota.value.trim();await guardarVis(v)};
- el.querySelectorAll('[data-foto]').forEach(i=>i.onchange=async()=>{if(!i.files[0])return;try{const f=await achicar(i.files[0]);(x().fotos=x().fotos||[]).push(f);await guardarVis(v);render()}catch(e){alerta(e.message)}});
+ el.querySelectorAll('[data-foto]').forEach(i=>i.onchange=async()=>{if(!i.files.length)return;try{for(const fl of i.files){const f=await achicar(fl);(x().fotos=x().fotos||[]).push(f)}await guardarVis(v);render()}catch(e){alerta(e.message)}});
  el.querySelectorAll('[data-verfoto]').forEach(im=>im.onclick=()=>{const i=+im.dataset.verfoto.split('|')[1];hoja('Foto',`<img src="${x().fotos[i]}" style="width:100%;border-radius:10px" alt="Foto"><button type="button" class="peligro ancho" id="qf" style="margin-top:8px">Quitar esta foto</button>`,null,{soloCerrar:true,alAbrir:f=>{f.querySelector('#qf').onclick=async()=>{x().fotos.splice(i,1);await guardarVis(v);document.querySelector('.velo').remove();render()}}})});
 }
 function prepararFirma(cv,bL,bG,v){
@@ -400,9 +456,21 @@ function prepararFirma(cv,bL,bG,v){
  bL.onclick=()=>{ctx.fillRect(0,0,r.width,r.height);hay=false};
  bG.onclick=async()=>{if(!hay)return alerta('Primero firmá en el recuadro.');v.firma=cv.toDataURL('image/jpeg',.8);await guardarVis(v);aviso('Firma guardada');render()};
 }
+function pruebaRes(m,v){const P=v.prueba||{surcos:[]},obj=num(P.obj),met=num(P.metros),prof=num(P.prof);
+ const filas=P.surcos.map(x=>{const n=num(x.n),d=num(x.d)||0,f=num(x.f)||0,pr=num(x.pr);let s='';
+  if(n!=null&&met){const dens=n/met;const des=obj?Math.abs(dens-obj)/obj:0;const fd=n?(d+f)/n:0;s=des>.1||fd>.15?'r':des>.05||fd>.08?'a':'v'}
+  if(pr!=null&&prof!=null){const dp=Math.abs(pr-prof);const sp=dp>2?'r':dp>1?'a':'v';s=!s||sp==='r'||(sp==='a'&&s==='v')?sp:s}
+  return{s,dens:n!=null&&met?n/met:null,n,d,f,pr}});
+ const con=filas.filter(x=>x.dens!=null);let texto='';
+ if(con.length){const prom=con.reduce((a,x)=>a+x.dens,0)/con.length;const sd=Math.sqrt(con.reduce((a,x)=>a+(x.dens-prom)**2,0)/con.length);const cv=prom?sd/prom*100:0;
+  const tn=con.reduce((a,x)=>a+x.n,0),td=con.reduce((a,x)=>a+x.d,0),tf=con.reduce((a,x)=>a+x.f,0);
+  texto=`Promedio <b>${prom.toFixed(1)} semillas/m</b>${obj?` (buscadas ${obj})`:''}. Variación entre surcos ${cv.toFixed(0)} %${cv>18?' <b>: alta, puede costar hasta 600 kg/ha</b>':''}. Dobles ${tn?(td/tn*100).toFixed(0):0} %, fallas ${tn?(tf/tn*100).toFixed(0):0} %.`}
+ const pr=filas.filter(x=>x.pr!=null);if(pr.length){const mn=Math.min(...pr.map(x=>x.pr)),mx=Math.max(...pr.map(x=>x.pr));texto+=` Profundidad de ${mn} a ${mx} cm${prof?` (buscada ${prof})`:''}.`}
+ return{filas,texto}}
 function hallazgos(m,v){const h=[];
  for(const g of GENERALES){const x=v.gen[g.k];if(x&&(x.s==='a'||x.s==='r'))h.push({donde:'General',pieza:g.n,s:x.s,nota:x.nota||'',med:x.med||'',fotos:x.fotos||[]})}
  v.surcos.forEach((s,i)=>{for(const p of PIEZAS){const x=s[p.k];if(x&&(x.s==='a'||x.s==='r'))h.push({donde:'Surco '+(i+1),pieza:p.n,s:x.s,nota:x.nota||'',med:x.med||'',fotos:x.fotos||[]})}});
+ if(v.prueba){pruebaRes(m,v).filas.forEach((x,i)=>{if(x.s==='a'||x.s==='r')h.push({donde:'Surco '+(i+1),pieza:'Prueba de siembra',s:x.s,nota:[x.dens!=null?x.dens.toFixed(1)+' sem/m':'',x.d?x.d+' dobles':'',x.f?x.f+' fallas':'',x.pr!=null?x.pr+' cm':''].filter(Boolean).join(', '),med:'',fotos:[]})})}
  return h.sort((a,b)=>(a.s==='r'?0:1)-(b.s==='r'?0:1))}
 // Desgaste del disco: compara la medida promedio entre la primera y la última visita con hectáreas cargadas
 function desgaste(m,vs){
@@ -422,13 +490,15 @@ async function vInforme(app,barra,m,v){
  const celda=x=>`<span class="punto ${x&&x.s||''}" title="${x&&x.s?SEM[x.s]:'Sin revisar'}"></span>`;
  app.innerHTML=`<div class="carta inf">
  <div class="cab"><div><h1>Agro Pulso</h1><div class="mut">Informe de ${esc(v.tipo.toLowerCase())} de sembradora</div></div><div style="text-align:right"><b>${fecha(v.fecha)}</b><div class="mut">${esc(v.tecnico||'')}</div></div></div>
- <p><b>${esc(m.cliente.nombre)}</b>${m.cliente.localidad?' · '+esc(m.cliente.localidad):''}<br>${esc(m.marca)} ${esc(m.modelo)}${m.anio?' ('+esc(m.anio)+')':''} · ${esc(m.surcos)} surcos${m.dist?' a '+esc(m.dist)+' cm':''} · ${esc(m.dosif||'')}${m.serie?' · Serie '+esc(m.serie):''}${v.ha?'<br>Hectáreas: '+esc(v.ha):''}${v.lugar?' · '+esc(v.lugar):''}</p>
+ <p><b>${esc(m.cliente.nombre)}</b>${m.cliente.localidad?' · '+esc(m.cliente.localidad):''}<br>${esc(m.marca)} ${esc(m.modelo)}${m.anio?' ('+esc(m.anio)+')':''} · ${esc(m.surcos)} surcos${m.dist?' a '+esc(m.dist)+' cm':''} · ${esc(m.dosif||'')}${m.serie?' · Serie '+esc(m.serie):''}${v.ha?'<br>Hectáreas: '+esc(v.ha):''}${(m.cultivos||[]).length?'<br>Siembra: '+esc([...(m.cultivos||[]),m.cultOtro].filter(Boolean).join(', ')):''}${m.ubic&&m.ubic.lugar?'<br>Máquina: '+esc(m.ubic.estado)+', '+esc(m.ubic.lugar):''}${v.lugar?' · '+esc(v.lugar):''}</p>
  <div class="resumen"><div style="background:var(--ro)">${c.r}<br>Cambiar</div><div style="background:var(--am);color:#1d1d1b">${c.a}<br>Ojo</div><div style="background:var(--ok)">${c.v}<br>Bien</div>${c.sin?`<div style="background:var(--sin)">${c.sin}<br>Sin revisar</div>`:''}</div>
  ${desg?`<p><b>Desgaste:</b> ${desg}</p>`:''}
+ ${v.antes&&Object.values(v.antes).some(Boolean)?`<h3>Lo que contó el dueño</h3><p>${[v.antes.problemas&&'Problemas: '+esc(v.antes.problemas),v.antes.ultimo&&'Último service: '+esc(v.antes.ultimo),v.antes.vel&&'Siembra a '+esc(v.antes.vel)+' km/h',v.antes.semilla&&'Semilla: '+esc(v.antes.semilla),v.antes.suelo&&'Suelo: '+esc(v.antes.suelo)].filter(Boolean).join('<br>')}</p>`:''}
  <h3>Revisión general</h3><table><tr><th class="izq">Parte</th><th>Estado</th><th class="izq">Detalle</th></tr>${GENERALES.map(g=>{const x=v.gen[g.k];return `<tr><td class="izq">${esc(g.n)}</td><td>${celda(x)}</td><td class="izq">${esc([x&&x.med,x&&x.nota].filter(Boolean).join(' · '))}</td></tr>`}).join('')}</table>
- <h3>Surco por surco</h3><div style="overflow-x:auto"><table><tr><th class="izq">Pieza</th>${v.surcos.map((_,i)=>`<th>${i+1}</th>`).join('')}</tr>${PIEZAS.map(p=>`<tr><td class="izq">${esc(p.n)}</td>${v.surcos.map(s=>`<td>${celda(s[p.k])}${p.k==='disco'&&s.disco&&s.disco.med?'<br><small>'+esc(s.disco.med)+'</small>':''}</td>`).join('')}</tr>`).join('')}</table></div>
+ <h3>Surco por surco</h3><div style="overflow-x:auto"><table><tr><th class="izq">Pieza</th>${v.surcos.map((_,i)=>`<th>${i+1}</th>`).join('')}</tr>${PIEZAS.map(p=>`<tr><td class="izq">${esc(p.n)}</td>${v.surcos.map(s=>`<td>${celda(s[p.k])}${s[p.k]&&s[p.k].med?'<br><small>'+esc(s[p.k].med)+'</small>':''}</td>`).join('')}</tr>`).join('')}</table></div>
  <h3>Hallazgos</h3>${h.length?h.map(x=>`<div class="hall">${x.fotos[0]?`<img src="${x.fotos[0]}" alt="Foto">`:''}<div><span class="punto ${x.s}"></span> <b>${esc(x.donde)}: ${esc(x.pieza)}</b><div>${esc(SEM[x.s])}${x.med?' · '+esc(x.med):''}${x.nota?' · '+esc(x.nota):''}</div>${x.fotos.length>1?`<div class="mut">${x.fotos.length} fotos</div>`:''}</div></div>`).join(''):'<p>No se encontraron problemas.</p>'}
  <h3>Recomendaciones</h3>${v.recs.length?`<table><tr><th class="izq">Qué hacer</th><th>Cuándo</th><th>Costo estimado</th></tr>${v.recs.map(r=>`<tr><td class="izq">${esc(r.texto)}</td><td>${esc(r.urg)}</td><td>${esc(r.costo||'-')}</td></tr>`).join('')}</table>`:'<p class="mut">Sin recomendaciones.</p>'}
+ ${(()=>{const R=pruebaRes(m,v);return R.texto?`<h3>Prueba de siembra</h3><p>${R.texto}</p>`:''})()}
  ${v.comentario?`<h3>Comentario</h3><p>${esc(v.comentario)}</p>`:''}
  ${v.firma?`<h3>Conformidad</h3><img src="${v.firma}" alt="Firma" style="max-width:260px"><div>${esc(v.aclaracion||'')}</div>`:''}
  <p class="mut" style="margin-top:14px">Agro Pulso · Relevamiento y puesta a punto de sembradoras. Medidas tomadas en el momento de la visita; los límites salen del manual de la máquina.</p>
